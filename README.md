@@ -69,6 +69,7 @@ This section will continue to grow as more labs are added.
 | [Enterprise Network Troubleshooting](./05-troubleshooting/enterprise-network-troubleshooting/)             | Troubleshooting | Completed |
 | [Secure Routing and Router Management](./03-network-security/router-security-and-management/)             | Network Security | Completed |
 | [AAA Local and RADIUS Authentication](./03-network-security/aaa-local-and-radius-authentication/)         | Network Security | Completed |
+| [Configure Zone-Based Policy Firewalls](./03-network-security/configure-zone-based-policy-firewalls/)         | Network Security | Completed |
 
 ### Overall Portfolio Progress
 
