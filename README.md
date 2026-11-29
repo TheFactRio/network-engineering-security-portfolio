@@ -70,6 +70,7 @@ This section will continue to grow as more labs are added.
 | [Secure Routing and Router Management](./03-network-security/router-security-and-management/)             | Network Security | Completed |
 | [AAA Local and RADIUS Authentication](./03-network-security/aaa-local-and-radius-authentication/)         | Network Security | Completed |
 | [Configure Zone-Based Policy Firewalls](./03-network-security/configure-zone-based-policy-firewalls/)         | Network Security | Completed |
+| [Site-to-Site IPsec VPN](./03-network-security/site-to-site-ipsec-vpn/)         | Network Security | Completed |
 
 ### Overall Portfolio Progress
 
