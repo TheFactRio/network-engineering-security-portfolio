@@ -1,0 +1,124 @@
+! Site-to-site IPsec VPN: command sequence (lab-only credentials)
+! Order of configuration: basic settings -> basic security -> IKE Phase 1 -> IPsec Phase 2 -> crypto map
+
+!===================================================================
+! 1. Basic settings and routing (R1 shown; R2 and R3 follow the addressing table)
+!===================================================================
+! R1
+hostname R1
+no ip domain-lookup
+interface GigabitEthernet0/0
+ ip address 10.1.1.1 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/1
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+router ospf 101
+ network 10.1.1.0 0.0.0.3 area 0
+ network 192.168.1.0 0.0.0.255 area 0
+
+! R2
+hostname R2
+interface GigabitEthernet0/0
+ ip address 10.1.1.2 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/1
+ ip address 10.2.2.2 255.255.255.252
+ no shutdown
+router ospf 101
+ network 10.1.1.0 0.0.0.3 area 0
+ network 10.2.2.0 0.0.0.3 area 0
+
+! R3
+hostname R3
+interface GigabitEthernet0/0
+ ip address 10.2.2.1 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/1
+ ip address 192.168.3.1 255.255.255.0
+ no shutdown
+router ospf 101
+ network 10.2.2.0 0.0.0.3 area 0
+ network 192.168.3.0 0.0.0.255 area 0
+
+!===================================================================
+! 2. Basic device security (identical on R1, R2, R3)
+!===================================================================
+security passwords min-length 10
+enable algorithm-type scrypt secret cisco12345
+username admin01 algorithm-type scrypt secret admin01pass
+ip domain-name ccnasecurity.com
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+line con 0
+ login local
+ exec-timeout 5 0
+ logging synchronous
+line vty 0 4
+ login local
+ exec-timeout 5 0
+ transport input ssh
+
+!===================================================================
+! 3. IKE Phase 1 (ISAKMP policy), R1 and R3
+!===================================================================
+crypto isakmp policy 10
+ hash sha
+ authentication pre-share
+ group 14
+ lifetime 3600
+ encryption aes 256
+exit
+! R1
+crypto isakmp key cisco123 address 10.2.2.1
+! R3
+crypto isakmp key cisco123 address 10.1.1.1
+
+!===================================================================
+! 4. IPsec Phase 2, R1 and R3
+!===================================================================
+crypto ipsec transform-set 50 esp-aes 256 esp-sha-hmac
+exit
+crypto ipsec security-association lifetime seconds 1800
+
+! Interesting traffic (mirror ACLs)
+! R1
+access-list 101 permit ip 192.168.1.0 0.0.0.255 192.168.3.0 0.0.0.255
+! R3
+access-list 101 permit ip 192.168.3.0 0.0.0.255 192.168.1.0 0.0.0.255
+
+!===================================================================
+! 5. Crypto map and interface binding
+!===================================================================
+! R1
+crypto map CMAP 10 ipsec-isakmp
+ match address 101
+ set peer 10.2.2.1
+ set pfs group14
+ set transform-set 50
+ set security-association lifetime seconds 900
+exit
+interface GigabitEthernet0/0
+ crypto map CMAP
+
+! R3
+crypto map CMAP 10 ipsec-isakmp
+ match address 101
+ set peer 10.1.1.1
+ set pfs group14
+ set transform-set 50
+ set security-association lifetime seconds 900
+exit
+interface GigabitEthernet0/0
+ crypto map CMAP
+
+!===================================================================
+! 6. Verification commands
+!===================================================================
+! show crypto isakmp policy
+! show crypto ipsec transform-set
+! show crypto map
+! show crypto isakmp sa
+! show crypto ipsec sa
+! show crypto session
+! ping 192.168.3.1 source 192.168.1.1        (R1, interesting traffic)
